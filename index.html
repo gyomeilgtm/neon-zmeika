@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Неоновая Змейка • GitHub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        
+        body {
+            background: #0a0a0f;
+            color: #fff;
+        }
+        
+        .neon-text {
+            text-shadow: 
+                0 0 5px #67e8f9,
+                0 0 10px #67e8f9,
+                0 0 20px #a855f7,
+                0 0 40px #a855f7;
+            font-family: 'Press Start 2P', system-ui;
+        }
+        
+        .neon-button {
+            transition: all 0.2s ease;
+            box-shadow: 0 0 15px #67e8f9;
+        }
+        
+        .neon-button:hover {
+            box-shadow: 0 0 30px #67e8f9;
+            transform: translateY(-2px);
+        }
+        
+        canvas {
+            border: 4px solid #67e8f9;
+            box-shadow: 
+                0 0 20px #67e8f9,
+                0 0 40px #a855f7;
+            border-radius: 12px;
+            image-rendering: crisp-edges;
+        }
+        
+        .game-container {
+            background: #11111a;
+            border: 2px solid #334155;
+        }
+        
+        .pixel-font {
+            font-family: 'Press Start 2P', system-ui;
+            letter-spacing: 2px;
+        }
+        
+        .grid-bg {
+            background-image: 
+                linear-gradient(rgba(103, 232, 249, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(103, 232, 249, 0.08) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-[420px] w-full">
+        <!-- Header -->
+        <div class="flex items-center justify-between mb-4 px-2">
+            <div>
+                <h1 class="text-4xl font-bold neon-text text-cyan-400 tracking-widest">ЗМЕЙКА</h1>
+                <p class="text-xs text-slate-400 -mt-1">NEON EDITION 2026</p>
+            </div>
+            <div class="text-right">
+                <div class="text-[10px] text-emerald-400">github.com/gyomeilgtm/neon-zmeika</div>
+            </div>
+        </div>
+
+        <!-- Game Container -->
+        <div class="game-container rounded-3xl p-6 shadow-2xl">
+            <!-- Stats -->
+            <div class="flex justify-between mb-4 px-1">
+                <div>
+                    <div class="text-xs text-slate-400">СЧЁТ</div>
+                    <div id="score" class="text-4xl font-bold text-white tabular-nums">000</div>
+                </div>
+                <div class="text-right">
+                    <div class="text-xs text-slate-400">РЕКОРД</div>
+                    <div id="high-score" class="text-4xl font-bold text-emerald-400 tabular-nums">000</div>
+                </div>
+            </div>
+
+            <!-- Canvas -->
+            <div class="relative flex justify-center">
+                <canvas id="game" width="400" height="400" class="bg-[#0a0a0f] cursor-crosshair"></canvas>
+                
+                <!-- Overlay for start/game over -->
+                <div id="overlay" class="absolute inset-0 flex items-center justify-center rounded-[12px] bg-black/70 hidden">
+                    <div class="text-center">
+                        <div id="overlay-title" class="text-4xl font-bold neon-text mb-2"></div>
+                        <div id="overlay-subtitle" class="text-xl text-slate-300 mb-6"></div>
+                        
+                        <button id="start-btn"
+                                class="neon-button px-8 py-3 bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-lg rounded-2xl flex items-center gap-2 mx-auto">
+                            <span>▶ ИГРАТЬ</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="mt-6 flex flex-col items-center gap-3">
+                <!-- Mobile D-pad -->
+                <div class="grid grid-cols-3 gap-2 w-[180px] md:hidden">
+                    <div></div>
+                    <button onclick="changeDirection(0, -1)" 
+                            class="neon-button bg-slate-800 hover:bg-slate-700 text-cyan-400 py-2 rounded-xl text-xl">▲</button>
+                    <div></div>
+                    
+                    <button onclick="changeDirection(-1, 0)" 
+                            class="neon-button bg-slate-800 hover:bg-slate-700 text-cyan-400 py-2 rounded-xl text-xl">◀</button>
+                    <div class="bg-slate-800 rounded-xl"></div>
+                    <button onclick="changeDirection(1, 0)" 
+                            class="neon-button bg-slate-800 hover:bg-slate-700 text-cyan-400 py-2 rounded-xl text-xl">▶</button>
+                    
+                    <div></div>
+                    <button onclick="changeDirection(0, 1)" 
+                            class="neon-button bg-slate-800 hover:bg-slate-700 text-cyan-400 py-2 rounded-xl text-xl">▼</button>
+                    <div></div>
+                </div>
+
+                <div class="flex gap-3 w-full max-w-[280px]">
+                    <button onclick="togglePause()" 
+                            class="flex-1 neon-button py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-2xl font-semibold flex items-center justify-center gap-2">
+                        <span id="pause-text">⏸ ПАУЗА</span>
+                    </button>
+                    <button onclick="restartGame()" 
+                            class="flex-1 neon-button py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-2xl font-semibold flex items-center justify-center gap-2">
+                        🔄 СНАЧАЛА
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-4 text-[10px] text-slate-500">
+            Управление: стрелки / WASD / кнопки • Съедай звёзды • Не врезайся!
+        </div>
+    </div>
+
+    <script>
+        // Tailwind script
+        function initTailwind() {
+            document.documentElement.style.setProperty('--accent', '#67e8f9');
+        }
+
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d', { alpha: true });
+        
+        const GRID_SIZE = 20;
+        const CELL_SIZE = 20;
+        
+        let snake = [];
+        let dx = 1;
+        let dy = 0;
+        let food = { x: 0, y: 0 };
+        let score = 0;
+        let highScore = 0;
+        let gameInterval = null;
+        let isPaused = false;
+        let isGameOver = false;
+        let speed = 150;
+        
+        // Load high score
+        function loadHighScore() {
+            const saved = localStorage.getItem('neonZmeikaHighScore');
+            highScore = saved ? parseInt(saved) : 0;
+            document.getElementById('high-score').textContent = highScore.toString().padStart(3, '0');
+        }
+        
+        function saveHighScore() {
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('neonZmeikaHighScore', highScore);
+                document.getElementById('high-score').textContent = highScore.toString().padStart(3, '0');
+                
+                // Confetti effect
+                createConfetti();
+            }
+        }
+        
+        function createConfetti() {
+            const colors = ['#67e8f9', '#a855f7', '#22c55e', '#eab308'];
+            for (let i = 0; i < 80; i++) {
+                setTimeout(() => {
+                    const particle = document.createElement('div');
+                    particle.style.position = 'absolute';
+                    particle.style.left = Math.random() * window.innerWidth + 'px';
+                    particle.style.top = '-20px';
+                    particle.style.width = '8px';
+                    particle.style.height = '8px';
+                    particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    particle.style.borderRadius = '50%';
+                    particle.style.pointerEvents = 'none';
+                    particle.style.zIndex = '100';
+                    particle.style.boxShadow = '0 0 8px currentColor';
+                    document.body.appendChild(particle);
+                    
+                    const duration = Math.random() * 2000 + 1500;
+                    particle.animate([
+                        { 
+                            transform: `translateY(0) rotate(0deg)`,
+                            opacity: 1 
+                        },
+                        { 
+                            transform: `translateY(${window.innerHeight + 100}px) rotate(${Math.random()*720 - 360}deg)`,
+                            opacity: 0 
+                        }
+                    ], {
+                        duration: duration,
+                        easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)'
+                    }).onfinish = () => particle.remove();
+                }, i * 1.5);
+            }
+        }
+        
+        function initGame() {
+            snake = [
+                { x: 8, y: 10 },
+                { x: 7, y: 10 },
+                { x: 6, y: 10 }
+            ];
+            dx = 1;
+            dy = 0;
+            score = 0;
+            speed = 150;
+            isPaused = false;
+            isGameOver = false;
+            
+            document.getElementById('score').textContent = '000';
+            
+            // Random food position
+            placeFood();
+            
+            // Clear any existing interval
+            if (gameInterval) clearInterval(gameInterval);
+            
+            // Start game loop
+            gameInterval = setInterval(gameLoop, speed);
+            
+            // Hide overlay
+            document.getElementById('overlay').classList.add('hidden');
+            
+            draw();
+        }
+        
+        function placeFood() {
+            let newFood;
+            do {
+                newFood = {
+                    x: Math.floor(Math.random() * GRID_SIZE),
+                    y: Math.floor(Math.random() * GRID_SIZE)
+                };
+            } while (snake.some(segment => segment.x === newFood.x && segment.y === newFood.y));
+            
+            food = newFood;
+        }
+        
+        function draw() {
+            // Background
+            ctx.fillStyle = '#0a0a0f';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Subtle grid
+            ctx.strokeStyle = 'rgba(103, 232, 249, 0.1)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= GRID_SIZE; x++) {
+                ctx.beginPath();
+                ctx.moveTo(x * CELL_SIZE, 0);
+                ctx.lineTo(x * CELL_SIZE, canvas.height);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(0, x * CELL_SIZE);
+                ctx.lineTo(canvas.width, x * CELL_SIZE);
+                ctx.stroke();
+            }
+            
+            // Draw food (star)
+            ctx.save();
+            ctx.fillStyle = '#fbbf24';
+            ctx.shadowColor = '#fbbf24';
+            ctx.shadowBlur = 15;
+            
+            const fx = food.x * CELL_SIZE + CELL_SIZE / 2;
+            const fy = food.y * CELL_SIZE + CELL_SIZE / 2;
+            
+            ctx.beginPath();
+            ctx.arc(fx, fy, 8, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Star shine
+            ctx.fillStyle = '#fef08c';
+            ctx.beginPath();
+            ctx.arc(fx - 2, fy - 2, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            
+            // Draw snake
+            snake.forEach((segment, index) => {
+                const x = segment.x * CELL_SIZE;
+                const y = segment.y * CELL_SIZE;
+                
+                if (index === 0) {
+                    // Head - brighter with glow
+                    ctx.fillStyle = '#67e8f9';
+                    ctx.shadowColor = '#67e8f9';
+                    ctx.shadowBlur = 18;
+                    
+                    ctx.fillRect(x + 1, y + 1, CELL_SIZE - 2, CELL_SIZE - 2);
+                    
+                    // Eyes
+                    ctx.fillStyle = '#0a0a0f';
+                    const eyeSize = 4;
+                    if (dx === 1) { // right
+                        ctx.fillRect(x + 13, y + 6, eyeSize, eyeSize);
+                        ctx.fillRect(x + 13, y + 11, eyeSize, eyeSize);
+                    } else if (dx === -1) { // left
+                        ctx.fillRect(x + 3, y + 6, eyeSize, eyeSize);
+                        ctx.fillRect(x + 3, y + 11, eyeSize, eyeSize);
+                    } else if (dy === -1) { // up
+                        ctx.fillRect(x + 6, y + 3, eyeSize, eyeSize);
+                        ctx.fillRect(x + 11, y + 3, eyeSize, eyeSize);
+                    } else { // down
+                        ctx.fillRect(x + 6, y + 13, eyeSize, eyeSize);
+                        ctx.fillRect(x + 11, y + 13, eyeSize, eyeSize);
+                    }
+                } else {
+                    // Body segments
+                    const alpha = 1 - (index * 0.06);
+                    ctx.fillStyle = `rgba(103, 232, 249, ${Math.max(0.6, alpha)})`;
+                    ctx.shadowColor = '#67e8f9';
+                    ctx.shadowBlur = 10;
+                    
+                    ctx.fillRect(x + 2, y + 2, CELL_SIZE - 4, CELL_SIZE - 4);
+                    
+                    // Inner glow
+                    ctx.fillStyle = 'rgba(165, 243, 252, 0.6)';
+                    ctx.fillRect(x + 5, y + 5, CELL_SIZE - 10, CELL_SIZE - 10);
+                }
+                ctx.shadowBlur = 0;
+            });
+            
+            // Score flash effect on canvas when eating
+        }
+        
+        function update() {
+            if (isPaused || isGameOver) return;
+            
+            // Move snake
+            const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+            
+            // Check wall collision
+            if (head.x < 0 || head.x >= GRID_SIZE || head.y < 0 || head.y >= GRID_SIZE) {
+                endGame();
+                return;
+            }
+            
+            // Check self collision
+            for (let i = 0; i < snake.length; i++) {
+                if (snake[i].x === head.x && snake[i].y === head.y) {
+                    endGame();
+                    return;
+                }
+            }
+            
+            snake.unshift(head);
+            
+            // Check food
+            if (head.x === food.x && head.y === food.y) {
+                score++;
+                document.getElementById('score').textContent = score.toString().padStart(3, '0');
+                
+                // Increase speed every 5 points
+                if (score % 5 === 0 && speed > 60) {
+                    speed -= 12;
+                    clearInterval(gameInterval);
+                    gameInterval = setInterval(gameLoop, speed);
+                }
+                
+                placeFood();
+                
+                // Eat particle effect
+                createEatParticles(head.x * CELL_SIZE + CELL_SIZE/2, head.y * CELL_SIZE + CELL_SIZE/2);
+            } else {
+                snake.pop();
+            }
+            
+            draw();
+        }
+        
+        function createEatParticles(x, y) {
+            // Simple particle burst on canvas
+            const particles = [];
+            for (let i = 0; i < 12; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: (Math.random() - 0.5) * 4,
+                    life: 18,
+                    size: Math.random() * 4 + 2
+                });
+            }
+            
+            const animateParticles = setInterval(() => {
+                ctx.save();
+                ctx.fillStyle = '#fef08c';
+                ctx.shadowColor = '#fef08c';
+                ctx.shadowBlur = 8;
+                
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.15; // gravity
+                    p.life--;
+                    
+                    ctx.globalAlpha = p.life / 18;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    if (p.life <= 0) particles.splice(i, 1);
+                }
+                ctx.restore();
+                
+                if (particles.length === 0) {
+                    clearInterval(animateParticles);
+                    draw(); // redraw clean
+                }
+            }, 30);
+        }
+        
+        function gameLoop() {
+            update();
+        }
+        
+        function changeDirection(newDx, newDy) {
+            if (isPaused || isGameOver) return;
+            
+            // Prevent 180 degree turn
+            if ((newDx === -dx && newDy === -dy) || (newDx === dx && newDy === dy)) {
+                return;
+            }
+            
+            dx = newDx;
+            dy = newDy;
+        }
+        
+        function endGame() {
+            isGameOver = true;
+            clearInterval(gameInterval);
+            
+            saveHighScore();
+            
+            const overlay = document.getElementById('overlay');
+            const title = document.getElementById('overlay-title');
+            const subtitle = document.getElementById('overlay-subtitle');
+            const btn = document.getElementById('start-btn');
+            
+            title.textContent = 'ИГРА ОКОНЧЕНА';
+            subtitle.innerHTML = `Твой счёт: <span class="text-emerald-400 font-bold">${score}</span>`;
+            btn.innerHTML = '<span>ИГРАТЬ СНОВА</span>';
+            btn.onclick = () => {
+                initGame();
+                btn.onclick = startGameFromOverlay;
+            };
+            
+            overlay.classList.remove('hidden');
+            overlay.style.background = 'rgba(0,0,0,0.85)';
+        }
+        
+        function startGameFromOverlay() {
+            const overlay = document.getElementById('overlay');
+            overlay.classList.add('hidden');
+            initGame();
+        }
+        
+        function togglePause() {
+            if (isGameOver) return;
+            
+            isPaused = !isPaused;
+            const pauseText = document.getElementById('pause-text');
+            
+            if (isPaused) {
+                pauseText.textContent = '▶ ПРОДОЛЖИТЬ';
+                if (gameInterval) {
+                    clearInterval(gameInterval);
+                    gameInterval = null;
+                }
+                // Draw paused state
+                ctx.fillStyle = 'rgba(0,0,0,0.6)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#67e8f9';
+                ctx.font = 'bold 28px "Press Start 2P"';
+                ctx.textAlign = 'center';
+                ctx.fillText('ПАУЗА', canvas.width/2, canvas.height/2);
+            } else {
+                pauseText.textContent = '⏸ ПАУЗА';
+                gameInterval = setInterval(gameLoop, speed);
+                draw();
+            }
+        }
+        
+        function restartGame() {
+            if (gameInterval) clearInterval(gameInterval);
+            initGame();
+            document.getElementById('pause-text').textContent = '⏸ ПАУЗА';
+        }
+        
+        function setupControls() {
+            // Keyboard
+            document.addEventListener('keydown', (e) => {
+                if (isPaused || isGameOver) {
+                    if (e.key === ' ' || e.key === 'Enter') {
+                        if (document.getElementById('overlay').classList.contains('hidden')) {
+                            togglePause();
+                        } else {
+                            document.getElementById('start-btn').click();
+                        }
+                    }
+                    return;
+                }
+                
+                switch(e.key) {
+                    case 'ArrowUp':
+                    case 'w':
+                    case 'W':
+                        changeDirection(0, -1);
+                        break;
+                    case 'ArrowDown':
+                    case 's':
+                    case 'S':
+                        changeDirection(0, 1);
+                        break;
+                    case 'ArrowLeft':
+                    case 'a':
+                    case 'A':
+                        changeDirection(-1, 0);
+                        break;
+                    case 'ArrowRight':
+                    case 'd':
+                    case 'D':
+                        changeDirection(1, 0);
+                        break;
+                    case ' ':
+                        togglePause();
+                        break;
+                    case 'r':
+                    case 'R':
+                        restartGame();
+                        break;
+                }
+            });
+            
+            // Touch swipe support
+            let touchStartX = 0;
+            let touchStartY = 0;
+            
+            canvas.addEventListener('touchstart', (e) => {
+                touchStartX = e.changedTouches[0].screenX;
+                touchStartY = e.changedTouches[0].screenY;
+                e.preventDefault();
+            });
+            
+            canvas.addEventListener('touchend', (e) => {
+                if (isPaused || isGameOver) return;
+                
+                const touchEndX = e.changedTouches[0].screenX;
+                const touchEndY = e.changedTouches[0].screenY;
+                
+                const diffX = touchEndX - touchStartX;
+                const diffY = touchEndY - touchStartY;
+                
+                if (Math.abs(diffX) > Math.abs(diffY)) {
+                    if (diffX > 30) changeDirection(1, 0);
+                    else if (diffX < -30) changeDirection(-1, 0);
+                } else {
+                    if (diffY > 30) changeDirection(0, 1);
+                    else if (diffY < -30) changeDirection(0, -1);
+                }
+                e.preventDefault();
+            });
+            
+            // Click on canvas to pause
+            canvas.addEventListener('click', () => {
+                if (!isGameOver) togglePause();
+            });
+            
+            // Start button
+            const startBtn = document.getElementById('start-btn');
+            startBtn.onclick = () => {
+                const overlay = document.getElementById('overlay');
+                overlay.classList.add('hidden');
+                initGame();
+            };
+            
+            // Initial overlay
+            const overlay = document.getElementById('overlay');
+            document.getElementById('overlay-title').textContent = 'ГОТОВ?';
+            document.getElementById('overlay-subtitle').textContent = 'Нажми ИГРАТЬ';
+            overlay.classList.remove('hidden');
+            
+            // Show initial high score
+            loadHighScore();
+        }
+        
+        function start() {
+            initTailwind();
+            loadHighScore();
+            setupControls();
+            
+            // Initial draw (empty board)
+            ctx.fillStyle = '#0a0a0f';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw initial snake preview
+            ctx.fillStyle = '#67e8f9';
+            ctx.shadowColor = '#67e8f9';
+            ctx.shadowBlur = 12;
+            ctx.fillRect(160, 200, 20, 20);
+            ctx.fillRect(140, 200, 20, 20);
+            ctx.fillRect(120, 200, 20, 20);
+            ctx.shadowBlur = 0;
+            
+            // Food preview
+            ctx.fillStyle = '#fbbf24';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(280, 200, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+        
+        // Boot the game
+        window.onload = start;
+    </script>
+</body>
+</html>
